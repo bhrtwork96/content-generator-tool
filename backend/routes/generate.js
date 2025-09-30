@@ -2,6 +2,7 @@ import express from 'express';
 import axios from 'axios';
 import authMiddleware from '../middleware/auth.js';
 import User from '../models/User.js';
+import ContentHistory from '../models/ContentHistory.js';
 
 const router = express.Router();
 
@@ -25,9 +26,12 @@ router.post('/content', async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    const wordsNeeded = length || 500;
-    if (!user.hasWordQuota(wordsNeeded)) {
-      return res.status(400).json({ 
+    const wordsNeeded = parseInt(length) || 500;
+
+
+    if ((user.wordsUsed + wordsNeeded) > user.wordsLimit) {
+
+      return res.status(400).json({
         message: 'Word limit exceeded. Please upgrade your plan.',
         wordsUsed: user.wordsUsed,
         wordsLimit: user.wordsLimit
@@ -48,6 +52,23 @@ router.post('/content', async (req, res) => {
     user.wordsUsed += word_count;
     await user.save();
 
+    // content generation history save
+
+    const historyItem = new ContentHistory({
+      user: userId,
+      prompt: prompt.trim(),
+      generatedContent: content,
+      settings: {
+        tone: tone || 'professional',
+        length: wordsNeeded,
+        contentType: contentType || 'blog_post'
+      },
+      wordCount: word_count,
+      templateUsed: null // You can track template usage here
+    });
+
+    await historyItem.save();
+
     res.json({
       success: true,
       content,
@@ -59,17 +80,17 @@ router.post('/content', async (req, res) => {
 
   } catch (error) {
     console.error('Generation error:', error.response?.data || error.message);
-    
+
     if (error.response?.status === 500) {
-      return res.status(500).json({ 
+      return res.status(500).json({
         message: 'AI service error. Please try again.',
         error: error.response.data.detail
       });
     }
-    
-    res.status(500).json({ 
-      message: 'Content generation failed', 
-      error: error.message 
+
+    res.status(500).json({
+      message: 'Content generation failed',
+      error: error.message
     });
   }
 });
@@ -78,7 +99,7 @@ router.post('/content', async (req, res) => {
 router.get('/usage', async (req, res) => {
   try {
     const user = await User.findById(req.userId);
-    
+
     res.json({
       wordsUsed: user.wordsUsed,
       wordsLimit: user.wordsLimit,

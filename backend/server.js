@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import connectDB from './config/database.js';
 import authRoutes from './routes/auth.js';
 import generateRoutes from './routes/generate.js';
+import templateRoutes from './routes/templates.js';
+import historyRoutes from './routes/history.js';
 
 dotenv.config();
 
@@ -20,6 +22,9 @@ app.use(express.json());
 app.use('/api/auth', authRoutes); 
 
 app.use('/api/generate', generateRoutes);
+
+app.use('/api/templates', templateRoutes); // temalates routes
+app.use('/api/history', historyRoutes); //history routes
 
 
 // Basic route
