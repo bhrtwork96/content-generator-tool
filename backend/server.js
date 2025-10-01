@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import generateRoutes from './routes/generate.js';
 import templateRoutes from './routes/templates.js';
 import historyRoutes from './routes/history.js';
+import exportRoutes from './routes/export.js';
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.use('/api/generate', generateRoutes);
 
 app.use('/api/templates', templateRoutes); // temalates routes
 app.use('/api/history', historyRoutes); //history routes
+app.use('/api/export', exportRoutes); // export routes
 
 
 // Basic route

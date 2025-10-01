@@ -1,11 +1,12 @@
 import express from 'express';
 import Template from '../models/Template.js';
 import authMiddleware from '../middleware/auth.js';
+import { cacheMiddleware } from '../middleware/cache.js';
 
 const router = express.Router();
 
 // Get all public templates
-router.get('/', async (req, res) => {
+router.get('/', cacheMiddleware(600),async (req, res) => {
   try {
     const templates = await Template.find({ isPublic: true })
       .sort({ usageCount: -1, createdAt: -1 });

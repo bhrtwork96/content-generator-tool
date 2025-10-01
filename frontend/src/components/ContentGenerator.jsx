@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 import Templates from './Templates';
 import ContentHistory from './ContentHistory';
+import ShareModal from './ShareModal';
 
 
 function ContentGenerator() {
@@ -20,6 +21,73 @@ function ContentGenerator() {
   const [usageStats, setUsageStats] = useState(null);
   const [copySuccess, setCopySuccess] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [exportLoading, setExportLoading] = useState('');
+  const [showShareModal, setShowShareModal] = useState(false);
+
+
+  //  export functions for pdf
+  const handleExportPDF = async () => {
+    setExportLoading('pdf');
+    try {
+      const response = await axios.post(
+        'http://localhost:5000/api/export/pdf',
+        {
+          content: generatedContent,
+          title: `Generated_Content_${new Date().getTime()}`
+        },
+        { responseType: 'blob' }
+      );
+
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Generated_Content_${new Date().getTime()}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setCopySuccess('PDF downloaded successfully!');
+      setTimeout(() => setCopySuccess(''), 3000);
+    } catch (error) {
+      console.error('PDF export error:', error);
+      setError('Failed to export PDF');
+    } finally {
+      setExportLoading('');
+    }
+  };
+
+  //  export functions for pdf
+  const handleExportHTML = async () => {
+    setExportLoading('html');
+    try {
+      const response = await axios.post(
+        'http://localhost:5000/api/export/html',
+        {
+          content: generatedContent,
+          title: `Generated_Content_${new Date().getTime()}`
+        },
+        { responseType: 'blob' }
+      );
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Generated_Content_${new Date().getTime()}.html`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setCopySuccess('HTML downloaded successfully!');
+      setTimeout(() => setCopySuccess(''), 3000);
+    } catch (error) {
+      console.error('HTML export error:', error);
+      setError('Failed to export HTML');
+    } finally {
+      setExportLoading('');
+    }
+  };
+
 
   //this function to handle loading history items:
   const handleLoadHistoryItem = (historyItem) => {
@@ -391,6 +459,31 @@ function ContentGenerator() {
                         💾 Download
                       </button>
                     </div>
+                    <div className="flex space-x-3 mt-3">
+                      <button
+                        onClick={() => setShowShareModal(true)}
+                        disabled={!generatedContent}
+                        className="flex-1 bg-purple-100 hover:bg-purple-200 text-purple-700 font-medium py-2 px-4 rounded-lg transition duration-200 flex items-center justify-center disabled:opacity-50"
+                      >
+                        🔗 Share
+                      </button>
+                    </div>
+                    <div className="flex space-x-3 mt-3">
+                      <button
+                        onClick={handleExportPDF}
+                        disabled={exportLoading === 'pdf'}
+                        className="flex-1 bg-red-100 hover:bg-red-200 text-red-700 font-medium py-2 px-4 rounded-lg transition duration-200 flex items-center justify-center disabled:opacity-50"
+                      >
+                        {exportLoading === 'pdf' ? 'Generating...' : '📄 PDF'}
+                      </button>
+                      <button
+                        onClick={handleExportHTML}
+                        disabled={exportLoading === 'html'}
+                        className="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-2 px-4 rounded-lg transition duration-200 flex items-center justify-center disabled:opacity-50"
+                      >
+                        {exportLoading === 'html' ? 'Generating...' : '🌐 HTML'}
+                      </button>
+                    </div>
 
                     {copySuccess && (
                       <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-2 rounded text-sm text-center">
@@ -491,7 +584,13 @@ function ContentGenerator() {
           </div>
         )}
       </div>
+      <ShareModal
+        content={generatedContent}
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+      />
     </div >
+
   );
 }
 

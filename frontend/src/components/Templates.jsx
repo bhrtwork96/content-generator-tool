@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 import axios from 'axios';
 
 function Templates({ onTemplateSelect }) {
-  const [templates, setTemplates] = useState([]);
+  const [templates, setTemplates] = useLocalStorage('cachedTemplates', []);
+  const [lastFetchTime, setLastFetchTime] = useLocalStorage('templatesLastFetch', 0);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -13,9 +15,18 @@ function Templates({ onTemplateSelect }) {
 
   const fetchTemplates = async () => {
     try {
+      // Cache for 5 minutes
+      const isCacheValid = Date.now() - lastFetchTime < 5 * 60 * 1000;
+      console.log(lastFetchTime)
+
+      if (templates.length > 0 && isCacheValid) {
+        console.log('Using cached templates');
+        return;
+      }
       const response = await axios.get('http://localhost:5000/api/templates');
       setTemplates(response.data.templates);
-      
+      setLastFetchTime(Date.now());
+
       // Extract unique categories
       const uniqueCategories = ['all', ...new Set(response.data.templates.map(t => t.category))];
       setCategories(uniqueCategories);
@@ -35,8 +46,8 @@ function Templates({ onTemplateSelect }) {
     }
   };
 
-  const filteredTemplates = selectedCategory === 'all' 
-    ? templates 
+  const filteredTemplates = selectedCategory === 'all'
+    ? templates
     : templates.filter(t => t.category === selectedCategory);
 
   if (loading) {
@@ -57,18 +68,17 @@ function Templates({ onTemplateSelect }) {
             Choose from professionally designed templates
           </p>
         </div>
-        
+
         <div className="px-6 pb-4">
           <div className="flex space-x-2 overflow-x-auto">
             {categories.map(category => (
               <button
                 key={category}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${
-                  selectedCategory === category
-                    ? 'bg-gray-700 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${selectedCategory === category
+                  ? 'bg-gray-700 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 {category === 'all' ? 'All Templates' : category.charAt(0).toUpperCase() + category.slice(1)}
               </button>
@@ -94,7 +104,7 @@ function Templates({ onTemplateSelect }) {
                   {template.usageCount} uses
                 </span>
               </div>
-              
+
               <div className="space-y-2 mb-4">
                 <div className="flex items-center text-sm text-gray-600">
                   <span className="w-20">Tone:</span>

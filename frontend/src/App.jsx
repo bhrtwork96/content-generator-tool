@@ -6,6 +6,7 @@ import Register from './components/Register';
 import Dashboard from './components/Dashboard';
 import ContentGenerator from './components/ContentGenerator';
 import Navbar from './components/Navbar';
+import SharedContentView from './components/SharedContentView';
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
@@ -23,16 +24,18 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/" element={
               <ProtectedRoute>
-                <Dashboard/>
+                <Dashboard />
               </ProtectedRoute>
-              
+
             } />
             <Route path="/generate" element={
               <ProtectedRoute>
                 <ContentGenerator />
               </ProtectedRoute>
             } />
+            <Route path="/shared/:shareId" element={<SharedContentView />} />
           </Routes>
+
         </div>
       </Router>
     </AuthProvider>

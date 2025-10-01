@@ -6,10 +6,34 @@ function Dashboard() {
   const [usageStats, setUsageStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [recentHistory, setRecentHistory] = useState([]);
+  const [sharedContent, setSharedContent] = useState([]);
+  useEffect(() => {
+    fetchRecentHistory();
+    fetchSharedContent();
+  }, []);
 
   useEffect(() => {
     fetchUsageStats();
   }, []);
+
+  const fetchRecentHistory = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/history?page=1&limit=5');
+      setRecentHistory(response.data.history);
+    } catch (error) {
+      console.error('Error fetching recent history:', error);
+    }
+  };
+
+  const fetchSharedContent = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/share/shared-with-me');
+      setSharedContent(response.data.sharedContent);
+    } catch (error) {
+      console.error('Error fetching shared content:', error);
+    }
+  };
 
   const fetchUsageStats = async () => {
     try {
@@ -96,6 +120,72 @@ function Dashboard() {
                   <p className="text-sm text-gray-500">Browse content templates</p>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+          {/* Recent Activity */}
+          <div className="bg-white shadow rounded-lg overflow-hidden">
+            <div className="px-6 py-5 border-b border-gray-200">
+              <h3 className="text-lg leading-6 font-medium text-gray-900">
+                Recent Generations
+              </h3>
+            </div>
+            <div className="p-6">
+              {recentHistory.length > 0 ? (
+                <div className="space-y-4">
+                  {recentHistory.map((item) => (
+                    <div key={item._id} className="flex items-center justify-between py-2 border-b border-gray-100">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {item.prompt.substring(0, 60)}...
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {new Date(item.createdAt).toLocaleDateString()} • {item.wordCount} words
+                        </p>
+                      </div>
+                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded capitalize">
+                        {item.settings?.tone}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 text-center py-4">No recent generations</p>
+              )}
+            </div>
+          </div>
+
+          {/* Shared Content */}
+          <div className="bg-white shadow rounded-lg overflow-hidden">
+            <div className="px-6 py-5 border-b border-gray-200">
+              <h3 className="text-lg leading-6 font-medium text-gray-900">
+                Shared Content
+              </h3>
+            </div>
+            <div className="p-6">
+              {sharedContent.length > 0 ? (
+                <div className="space-y-4">
+                  {sharedContent.slice(0, 5).map((item) => (
+                    <div key={item._id} className="flex items-center justify-between py-2 border-b border-gray-100">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          By {item.createdBy?.username}
+                        </p>
+                      </div>
+                      <span className="text-xs bg-green-100 text-green-600 px-2 py-1 rounded">
+                        Shared
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 text-center py-4">No shared content</p>
+              )}
             </div>
           </div>
         </div>
